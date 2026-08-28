@@ -1,32 +1,615 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[codz]
-*$py.class
+# Student Pass/Fail Dataset
+# Beginner EDA + Data Cleaning + Feature Engineering
 
-# C extensions
-*.so
+# 1. Import Libraries
 
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from pathlib import Path
 
-# PyInstaller
+
+# 2. Basic Plotting Configuration
+
+sns.set_theme(style="whitegrid")
+
+pd.set_option("display.max_columns", None)
+pd.set_option("display.width", 120)
+
+
+# 3. Create Output Directories
+
+PROJECT_DIR = Path(__file__).resolve().parent
+OUTPUT_DIR = PROJECT_DIR / "outputs"
+FIGURES_DIR = OUTPUT_DIR / "figures"
+
+OUTPUT_DIR.mkdir(exist_ok=True)
+FIGURES_DIR.mkdir(exist_ok=True)
+
+
+# 4. Locate and Load Dataset
+
+DATA_PATH = PROJECT_DIR / "data" / "01_student_pass_fail.csv"
+
+if not DATA_PATH.exists():
+    DATA_PATH = PROJECT_DIR.parent / "st" / "data" / "01_student_pass_fail.csv"
+
+if not DATA_PATH.exists():
+    raise FileNotFoundError(
+        f"Dataset not found at: {DATA_PATH}\n"
+        "Please make sure 01_student_pass_fail.csv is inside the data folder."
+    )
+
+df = pd.read_csv(DATA_PATH)
+
+print("=" * 60)
+print("STUDENT PASS/FAIL — BEGINNER EDA PROJECT")
+print("=" * 60)
+
+print("\nDataset loaded successfully!")
+print("File:", DATA_PATH)
+
+
+# 5. Understand the Dataset
+
+print("\n" + "=" * 60)
+print("1. DATASET OVERVIEW")
+print("=" * 60)
+
+print("\nShape of dataset:")
+print(df.shape)
+
+print("\nFirst five rows:")
+print(df.head())
+
+print("\nColumn names:")
+print(df.columns.tolist())
+
+print("\nData types:")
+print(df.dtypes)
+
+print("\nBasic statistics:")
+print(df.describe())
+
+
+# 6. Missing Values
+
+print("\n" + "=" * 60)
+print("2. MISSING VALUE ANALYSIS")
+print("=" * 60)
+
+missing_values = df.isna().sum()
+
+print("\nMissing values by column:")
+print(missing_values)
+
+print("\nTotal missing values:")
+print(missing_values.sum())
+
+
+# 7. Duplicate Rows
+
+print("\n" + "=" * 60)
+print("3. DUPLICATE ANALYSIS")
+print("=" * 60)
+
+duplicate_count = df.duplicated().sum()
+
+print("\nDuplicate rows:", duplicate_count)
+
+
+# 8. Identify Invalid Values
+
+print("\n" + "=" * 60)
+print("4. INVALID VALUE ANALYSIS")
+print("=" * 60)
+
+print("\nNegative study hours:")
+print(df[df["study_hours"] < 0])
+
+print("\nAttendance above 100:")
+print(df[df["attendance"] > 100])
+
+print("\nNegative assignments:")
+print(df[df["assignments_completed"] < 0])
+
+print("\nPrevious score above 100:")
+print(df[df["previous_score"] > 100])
+
+
+# 9. Define Numerical Columns
+
+numeric_columns = [
+    "study_hours",
+    "attendance",
+    "assignments_completed",
+    "previous_score"
+]
+
+
+# 10. Exploratory Data Analysis
+
+print("\n" + "=" * 60)
+print("5. EXPLORATORY DATA ANALYSIS")
+print("=" * 60)
+
+
+# Study-hours distribution
+
+plt.figure(figsize=(9, 5))
+
+sns.histplot(
+    data=df,
+    x="study_hours",
+    bins=30,
+    kde=True
+)
+
+plt.title("Study Hours Distribution")
+plt.xlabel("Study Hours")
+plt.ylabel("Number of Students")
+
+plt.tight_layout()
+
+plt.savefig(
+    FIGURES_DIR / "01_study_hours_distribution.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# Pass vs Fail
+
+plt.figure(figsize=(7, 5))
+
+sns.countplot(
+    data=df,
+    x="pass"
+)
+
+plt.title("Pass vs Fail")
+plt.xlabel("Pass")
+plt.ylabel("Number of Students")
+
+plt.tight_layout()
+
+plt.savefig(
+    FIGURES_DIR / "02_pass_vs_fail.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 11. Boxplots — Outlier Analysis
+
+fig, axes = plt.subplots(
+    1,
+    4,
+    figsize=(16, 5)
+)
+
+for column, axis in zip(numeric_columns, axes):
+
+    sns.boxplot(
+        data=df,
+        y=column,
+        ax=axis
+    )
+
+    axis.set_title(column.replace("_", " ").title())
+
+plt.suptitle(
+    "Outlier Analysis Using Boxplots",
+    fontsize=16
+)
+
+plt.tight_layout()
+
+plt.savefig(
+    FIGURES_DIR / "03_outlier_boxplots.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 12. Compare Features by Pass/Fail
+
+print("\nAverage values grouped by pass/fail:")
+
+grouped_means = (
+    df.groupby("pass")[numeric_columns]
+    .mean()
+    .round(2)
+)
+
+print(grouped_means)
+
+
+# Study hours vs pass/fail
+
+plt.figure(figsize=(8, 6))
+
+sns.boxplot(
+    data=df,
+    x="pass",
+    y="study_hours"
+)
+
+plt.title("Study Hours vs Pass/Fail")
+plt.xlabel("Pass")
+plt.ylabel("Study Hours")
+
+plt.tight_layout()
+
+plt.savefig(
+    FIGURES_DIR / "04_study_hours_vs_pass.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# Attendance vs pass/fail
+
+plt.figure(figsize=(8, 6))
+
+sns.boxplot(
+    data=df,
+    x="pass",
+    y="attendance"
+)
+
+plt.title("Attendance vs Pass/Fail")
+plt.xlabel("Pass")
+plt.ylabel("Attendance (%)")
+
+plt.tight_layout()
+
+plt.savefig(
+    FIGURES_DIR / "05_attendance_vs_pass.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 13. Correlation Matrix — Before Cleaning
+
+plt.figure(figsize=(8, 6))
+
+correlation_matrix = df.corr(
+    numeric_only=True
+)
+
+sns.heatmap(
+    correlation_matrix,
+    annot=True,
+    cmap="coolwarm",
+    fmt=".2f"
+)
+
+plt.title("Correlation Matrix Before Cleaning")
+
+plt.tight_layout()
+
+plt.savefig(
+    FIGURES_DIR / "06_correlation_before_cleaning.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 14. DATA CLEANING
+
+print("\n" + "=" * 60)
+print("6. DATA CLEANING")
+print("=" * 60)
+
+
+# Make a copy
+
+clean_df = df.copy()
+
+
+# Remove duplicate rows
+
+before_duplicates = len(clean_df)
+
+clean_df = clean_df.drop_duplicates()
+
+after_duplicates = len(clean_df)
+
+print("\nDuplicate rows removed:")
+print(before_duplicates - after_duplicates)
+
+# Validate domain ranges
+
+valid_ranges = {
+
+    "study_hours": (0, 60),
+
+    "attendance": (0, 100),
+
+    "assignments_completed": (0, 20),
+
+    "previous_score": (0, 100)
+}
+
+
+for column, (minimum, maximum) in valid_ranges.items():
+
+    invalid_mask = ~clean_df[column].between(
+        minimum,
+        maximum
+    )
+
+    invalid_count = invalid_mask.sum()
+
+    print(
+        f"Invalid values in {column}: "
+        f"{invalid_count}"
+    )
+
+    # Convert invalid values to NaN
+
+    clean_df.loc[
+        invalid_mask,
+        column
+    ] = np.nan
+
+# Handle missing values
+
+print("\nMissing values before imputation:")
+
+print(
+    clean_df[numeric_columns]
+    .isna()
+    .sum()
+)
+
+
+for column in numeric_columns:
+
+    median_value = clean_df[column].median()
+
+    clean_df[column] = (
+        clean_df[column]
+        .fillna(median_value)
+    )
+
+
+print("\nMissing values after imputation:")
+
+print(
+    clean_df[numeric_columns]
+    .isna()
+    .sum()
+)
+
+
+# 15. Verify Clean Dataset
+
+
+print("\n" + "=" * 60)
+print("7. CLEAN DATASET VALIDATION")
+print("=" * 60)
+
+print("\nOriginal shape:")
+print(df.shape)
+
+print("\nCleaned shape:")
+print(clean_df.shape)
+
+print("\nDuplicate rows after cleaning:")
+print(clean_df.duplicated().sum())
+
+print("\nMissing values after cleaning:")
+print(clean_df.isna().sum())
+
+print("\nCleaned numerical statistics:")
+
+print(
+    clean_df[numeric_columns]
+    .describe()
+)
+
+
+# 16. FEATURE ENGINEERING
+
+print("\n" + "=" * 60)
+print("8. FEATURE ENGINEERING")
+print("=" * 60)
+
+
+# Feature 1: Study Hours Per Assignment
+
+clean_df["study_hours_per_assignment"] = (
+
+    clean_df["study_hours"]
+
+    /
+
+    clean_df["assignments_completed"]
+    .clip(lower=1)
+)
+
+
+# Feature 2: Engagement Score
+
+clean_df["engagement_score"] = (
+
+    0.60
+    * (clean_df["attendance"] / 100)
+
+    +
+
+    0.40
+    * (clean_df["assignments_completed"] / 15)
+)
+
+
+new_features = [
+    "study_hours_per_assignment",
+    "engagement_score"
+]
+
+
+print("\nNew features created:")
+
+print(new_features)
+
+
+print("\nNew feature statistics:")
+
+print(
+    clean_df[new_features]
+    .describe()
+    .round(3)
+)
+
+
+
+# 17. Correlation After Feature Engineering
+
+plt.figure(figsize=(10, 7))
+
+sns.heatmap(
+    clean_df.corr(numeric_only=True),
+    annot=True,
+    cmap="coolwarm",
+    fmt=".2f"
+)
+
+plt.title(
+    "Correlation Matrix After Feature Engineering"
+)
+
+plt.tight_layout()
+
+plt.savefig(
+    FIGURES_DIR / "07_correlation_after_feature_engineering.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 18. Separate X and y
+
+print("\n" + "=" * 60)
+print("9. PREPARE DATA FOR MACHINE LEARNING")
+print("=" * 60)
+
+
+feature_columns = [
+
+    "study_hours",
+
+    "attendance",
+
+    "assignments_completed",
+
+    "previous_score",
+
+    "study_hours_per_assignment",
+
+    "engagement_score"
+]
+
+
+X = clean_df[feature_columns]
+
+y = clean_df["pass"]
+
+
+print("\nX shape:")
+print(X.shape)
+
+
+print("\ny shape:")
+print(y.shape)
+
+
+print("\nX columns:")
+print(X.columns.tolist())
+
+
+print("\nTarget distribution:")
+
+print(
+    y.value_counts()
+    .rename_axis("pass")
+    .to_frame("count")
+)
+
+
+# 19. Save Cleaned Dataset
+
+cleaned_file = (
+    OUTPUT_DIR
+    / "cleaned_student_pass_fail.csv"
+)
+
+clean_df.to_csv(
+    cleaned_file,
+    index=False
+)
+
+print("\nCleaned dataset saved to:")
+print(cleaned_file)
+
+
+
+#============================================================
+#PROJECT COMPLETE
+============================================================
+
+print("\n" + "=" * 60)
+print("PROJECT COMPLETE")
+print("=" * 60)
+
+print("""
+EDA completed:
+[OK] Dataset inspection
+[OK] Missing-value analysis
+[OK] Duplicate detection
+[OK] Invalid-value detection
+[OK] Outlier analysis
+[OK] Distribution analysis
+[OK] Pass/fail comparison
+[OK] Correlation analysis
+
+Data preparation completed:
+[OK] Duplicate removal
+[OK] Invalid-value handling
+[OK] Missing-value handling
+[OK] Data validation
+
+Feature engineering completed:
+[OK] Study hours per assignment
+[OK] Engagement score
+
+Machine-learning preparation:
+[OK] X created
+[OK] y created
+
+The cleaned dataset is ready for a basic
+machine-learning workflow.
+""")
+
+print("=" * 60)
 #   Usually these files are written by a python script from a template
 #   before PyInstaller builds the exe, so as to inject date/other infos into it.
 *.manifest
